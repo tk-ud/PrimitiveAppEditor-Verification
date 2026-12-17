@@ -1,0 +1,103 @@
+name: Directory Tree Projection
+on:
+  push:
+    paths-ignore:
+      - directory.json
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.actor != 'github-actions[bot]' && 'directory-tree-projection' || format('directory-tree-projection-{0}', github.run_id) }}
+  cancel-in-progress: false
+jobs:
+  project:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+      - name: Project directory tree
+        shell: bash
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(printenv BRANCH || true)" ]; then echo '::error::directory-tree-projection: BRANCH (the default branch) is required'; exit 1; fi
+          export LC_ALL=C
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          attempt=1
+          while :; do
+          	# P = the latest commit of the default branch (not the event commit), fetched with depth 1 and checked out detached
+          	git fetch --quiet --no-tags --depth=1 origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          	git checkout --quiet --force --detach "refs/remotes/origin/$BRANCH"
+          	parent="$(git rev-parse HEAD)"
+          	git ls-tree -r -z --full-tree "$parent" > "$work/tree"
+          	python3 - "$work/tree" "$work/directory.json" <<'PY'
+          import json, sys
+          types = {"100644": "file", "100755": "file", "120000": "symlink", "160000": "submodule"}
+          root = {"name": "", "path": ".", "type": "directory", "children": {}}
+          with open(sys.argv[1], "rb") as listing:
+          	records = listing.read().split(b"\0")
+          for record in records:
+          	if not record:
+          		continue
+          	meta, raw = record.split(b"\t", 1)
+          	mode = meta.split(b" ", 1)[0].decode("ascii")
+          	try:
+          		path = raw.decode("utf-8")
+          	except UnicodeDecodeError:
+          		sys.exit("directory-tree-projection: a path is not valid UTF-8: %r" % raw)
+          	if path == "directory.json":
+          		continue
+          	if mode not in types:
+          		sys.exit("directory-tree-projection: unsupported mode %s of %s" % (mode, path))
+          	parts = path.split("/")
+          	node = root
+          	for depth, name in enumerate(parts[:-1]):
+          		child = node["children"].get(name)
+          		if child is None:
+          			child = {"name": name, "path": "/".join(parts[:depth + 1]), "type": "directory", "children": {}}
+          			node["children"][name] = child
+          		node = child
+          	node["children"][parts[-1]] = {"name": parts[-1], "path": path, "type": types[mode]}
+          def emit(node):
+          	result = {"name": node["name"], "path": node["path"], "type": node["type"]}
+          	if node["type"] == "directory":
+          		result["children"] = [emit(node["children"][name]) for name in sorted(node["children"])]
+          	return result
+          document = {"format": "primitive-app-editor.directory-tree", "version": 1, "root": emit(root)}
+          with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as output:
+          	output.write(json.dumps(document, ensure_ascii=False, indent=2) + "\n")
+          PY
+          	if [ "$(git cat-file -t "$parent:directory.json" 2>/dev/null || true)" = blob ] && git cat-file blob "$parent:directory.json" | cmp -s - "$work/directory.json"; then
+          		echo "directory.json is up to date at $parent; nothing to commit"
+          		exit 0
+          	fi
+          	blob="$(git hash-object -w "$work/directory.json")"
+          	GIT_INDEX_FILE="$work/index" git read-tree "$parent"
+          	GIT_INDEX_FILE="$work/index" git update-index --add --cacheinfo "100644,$blob,directory.json"
+          	tree="$(GIT_INDEX_FILE="$work/index" git write-tree)"
+          	commit="$(git commit-tree "$tree" -p "$parent" -m 'Update directory.json')"
+          	if git push --porcelain origin "$commit:refs/heads/$BRANCH" > "$work/push" 2>&1; then
+          		echo "directory.json updated: $commit (parent $parent)"
+          		exit 0
+          	fi
+          	cat "$work/push"
+          	if ! grep -Eq '^!.*\((fetch first|non-fast-forward)\)' "$work/push"; then
+          		echo "::error::directory-tree-projection: the push of directory.json was rejected (branch protection or another reason); directory.json was not updated"
+          		exit 1
+          	fi
+          	if [ "$attempt" -ge 5 ]; then
+          		echo "::error::directory-tree-projection: the push was rejected as non-fast-forward $attempt times; a queued run projects the newer state"
+          		exit 1
+          	fi
+          	echo "the default branch moved (non-fast-forward); regenerating from the newer tip"
+          	attempt=$((attempt + 1))
+          done
