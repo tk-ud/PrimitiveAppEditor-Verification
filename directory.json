@@ -195,10 +195,34 @@
                 "type": "file"
               },
               {
+                "name": "docs",
+                "path": "pae-verification/20261217T043834/docs",
+                "type": "directory",
+                "children": [
+                  {
+                    "name": "guide.md",
+                    "path": "pae-verification/20261217T043834/docs/guide.md",
+                    "type": "file"
+                  }
+                ]
+              },
+              {
                 "name": "src",
                 "path": "pae-verification/20261217T043834/src",
                 "type": "directory",
                 "children": [
+                  {
+                    "name": "lib",
+                    "path": "pae-verification/20261217T043834/src/lib",
+                    "type": "directory",
+                    "children": [
+                      {
+                        "name": "util.ts",
+                        "path": "pae-verification/20261217T043834/src/lib/util.ts",
+                        "type": "file"
+                      }
+                    ]
+                  },
                   {
                     "name": "main.ts",
                     "path": "pae-verification/20261217T043834/src/main.ts",
