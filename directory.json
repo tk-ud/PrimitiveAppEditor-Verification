@@ -310,6 +310,30 @@
                 "type": "file"
               },
               {
+                "name": "issue349",
+                "path": "pae-verification/20261217T044544/issue349",
+                "type": "directory",
+                "children": [
+                  {
+                    "name": "1",
+                    "path": "pae-verification/20261217T044544/issue349/1",
+                    "type": "directory",
+                    "children": [
+                      {
+                        "name": "a.txt",
+                        "path": "pae-verification/20261217T044544/issue349/1/a.txt",
+                        "type": "file"
+                      },
+                      {
+                        "name": "b.txt",
+                        "path": "pae-verification/20261217T044544/issue349/1/b.txt",
+                        "type": "file"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
                 "name": "manual",
                 "path": "pae-verification/20261217T044544/manual",
                 "type": "directory",
