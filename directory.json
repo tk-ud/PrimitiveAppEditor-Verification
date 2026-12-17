@@ -195,13 +195,13 @@
                 "type": "file"
               },
               {
-                "name": "docs",
-                "path": "pae-verification/20261217T043834/docs",
+                "name": "manual",
+                "path": "pae-verification/20261217T043834/manual",
                 "type": "directory",
                 "children": [
                   {
                     "name": "guide.md",
-                    "path": "pae-verification/20261217T043834/docs/guide.md",
+                    "path": "pae-verification/20261217T043834/manual/guide.md",
                     "type": "file"
                   }
                 ]
