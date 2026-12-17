@@ -93,6 +93,11 @@
                         "name": "a.txt",
                         "path": "pae-verification/20261217T042944/issue349/3/a.txt",
                         "type": "file"
+                      },
+                      {
+                        "name": "b.txt",
+                        "path": "pae-verification/20261217T042944/issue349/3/b.txt",
+                        "type": "file"
                       }
                     ]
                   }
