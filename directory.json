@@ -66,6 +66,18 @@
                         "type": "file"
                       }
                     ]
+                  },
+                  {
+                    "name": "2",
+                    "path": "pae-verification/20261217T042944/issue349/2",
+                    "type": "directory",
+                    "children": [
+                      {
+                        "name": "a.txt",
+                        "path": "pae-verification/20261217T042944/issue349/2/a.txt",
+                        "type": "file"
+                      }
+                    ]
                   }
                 ]
               },
