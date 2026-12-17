@@ -327,18 +327,6 @@
                 "type": "directory",
                 "children": [
                   {
-                    "name": "lib",
-                    "path": "pae-verification/20261217T044544/src/lib",
-                    "type": "directory",
-                    "children": [
-                      {
-                        "name": "util.ts",
-                        "path": "pae-verification/20261217T044544/src/lib/util.ts",
-                        "type": "file"
-                      }
-                    ]
-                  },
-                  {
                     "name": "main.ts",
                     "path": "pae-verification/20261217T044544/src/main.ts",
                     "type": "file"
